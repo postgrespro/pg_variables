@@ -298,3 +298,15 @@ BEGIN
     END IF;
 END
 $$;
+
+-- Updating a record with a by-reference key must not leave the hash entry key
+-- pointing to the released tuple (issue #52).
+SELECT pgv_insert('upd_key', 'r1', row('33'::text, 'data1'::text));
+SELECT pgv_update('upd_key', 'r1', row('33'::text, 'data2'::text));
+SELECT pgv_update('upd_key', 'r1', row('33'::text, 'data3'::text));
+SELECT pgv_update('upd_key', 'r1', row('33'::text, 'data4'::text));
+SELECT pgv_insert('upd_key', 'r1', row('32'::text, 'data5'::text));
+SELECT pgv_select('upd_key', 'r1', '33'::text);
+SELECT pgv_insert('upd_key', 'r1', row('33'::text, 'data6'::text));
+SELECT * FROM pgv_select('upd_key', 'r1') AS t(k text, v text) ORDER BY k;
+SELECT pgv_remove('upd_key');

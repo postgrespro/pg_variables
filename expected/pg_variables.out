@@ -1040,3 +1040,56 @@ BEGIN
     END IF;
 END
 $$;
+-- Updating a record with a by-reference key must not leave the hash entry key
+-- pointing to the released tuple (issue #52).
+SELECT pgv_insert('upd_key', 'r1', row('33'::text, 'data1'::text));
+ pgv_insert 
+------------
+ 
+(1 row)
+
+SELECT pgv_update('upd_key', 'r1', row('33'::text, 'data2'::text));
+ pgv_update 
+------------
+ t
+(1 row)
+
+SELECT pgv_update('upd_key', 'r1', row('33'::text, 'data3'::text));
+ pgv_update 
+------------
+ t
+(1 row)
+
+SELECT pgv_update('upd_key', 'r1', row('33'::text, 'data4'::text));
+ pgv_update 
+------------
+ t
+(1 row)
+
+SELECT pgv_insert('upd_key', 'r1', row('32'::text, 'data5'::text));
+ pgv_insert 
+------------
+ 
+(1 row)
+
+SELECT pgv_select('upd_key', 'r1', '33'::text);
+ pgv_select 
+------------
+ (33,data4)
+(1 row)
+
+SELECT pgv_insert('upd_key', 'r1', row('33'::text, 'data6'::text));
+ERROR:  there is a record in the variable "r1" with same key
+SELECT * FROM pgv_select('upd_key', 'r1') AS t(k text, v text) ORDER BY k;
+ k  |   v   
+----+-------
+ 32 | data5
+ 33 | data4
+(2 rows)
+
+SELECT pgv_remove('upd_key');
+ pgv_remove 
+------------
+ 
+(1 row)
+

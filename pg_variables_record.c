@@ -482,6 +482,14 @@ update_record(Variable *variable, HeapTupleHeader tupleHeader)
 	pfree(DatumGetPointer(item->tuple));
 	item->tuple = tuple;
 
+	/*
+	 * The stored key may point into the old tuple (by-reference key types),
+	 * which has just been released. Make it point into the new tuple. The new
+	 * key is equal to the old one, so the hash value does not change.
+	 */
+	item->key.value = value;
+	item->key.is_null = isnull;
+
 	MemoryContextSwitchTo(oldcxt);
 	return true;
 }
